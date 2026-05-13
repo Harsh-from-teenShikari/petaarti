@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
+import { routes } from "../lib/routes";
 import styles from "./page.module.css";
 
 const ArrowRightIcon = () => (
@@ -72,10 +74,13 @@ export default function LandingPage() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    setIsVisible(true);
+    const frame = requestAnimationFrame(() => setIsVisible(true));
     const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   return (
@@ -83,18 +88,18 @@ export default function LandingPage() {
       {/* Nav */}
       <nav className={`${styles.nav} ${scrollY > 50 ? styles.navScrolled : ""}`} id="main-navigation">
         <div className={`container ${styles.navInner}`}>
-          <a href="/" className={styles.logo} id="logo-link">
+          <Link href={routes.home} className={styles.logo} id="logo-link">
             <span className={styles.logoMark}>P</span>
             <span className={styles.logoText}>petaarti</span>
-          </a>
+          </Link>
           <div className={styles.navLinks}>
             <a href="#features" className={styles.navLink}>Features</a>
             <a href="#how-it-works" className={styles.navLink}>How it Works</a>
             <a href="#pricing" className={styles.navLink}>Pricing</a>
           </div>
           <div className={styles.navActions}>
-            <a href="/login" className="btn btn-ghost" id="nav-login-btn">Log In</a>
-            <a href="/register" className="btn btn-primary" id="nav-cta-btn">Get Started <ArrowRightIcon /></a>
+            <Link href={routes.login} className="btn btn-ghost" id="nav-login-btn">Log In</Link>
+            <Link href={routes.register} className="btn btn-primary" id="nav-cta-btn">Get Started <ArrowRightIcon /></Link>
           </div>
         </div>
       </nav>
@@ -115,9 +120,9 @@ export default function LandingPage() {
             Layer-two AI that sits on top of your Petpooja POS. Auto-guard allergies, upsell with context, vet influencers, and let customers call the waiter from their phone.
           </p>
           <div className={styles.heroCtas}>
-            <a href="/register" className="btn btn-primary btn-lg" id="hero-cta-primary">
+            <Link href={routes.register} className="btn btn-primary btn-lg" id="hero-cta-primary">
               Start 14-Day Free Trial <ArrowRightIcon />
-            </a>
+            </Link>
             <a href="#features" className="btn btn-secondary btn-lg" id="hero-cta-secondary">See All Features</a>
           </div>
           <div className={styles.heroTrust}>
@@ -256,7 +261,7 @@ export default function LandingPage() {
                     <li key={j}><CheckIcon />{feat}</li>
                   ))}
                 </ul>
-                <button className={`btn ${plan.highlighted ? "btn-primary" : "btn-secondary"} ${styles.planCta}`}>{plan.cta}</button>
+                <Link href={routes.register} className={`btn ${plan.highlighted ? "btn-primary" : "btn-secondary"} ${styles.planCta}`}>{plan.cta}</Link>
               </div>
             ))}
           </div>
@@ -271,9 +276,9 @@ export default function LandingPage() {
           <p style={{ maxWidth: 560, margin: "16px auto 32px", color: "var(--text-secondary)" }}>
             Join cafe owners already using petaarti to protect customers, boost revenue, and streamline operations.
           </p>
-          <a href="/register" className="btn btn-primary btn-lg" id="final-cta-btn">
+          <Link href={routes.register} className="btn btn-primary btn-lg" id="final-cta-btn">
             Start Your Free Trial <ArrowRightIcon />
-          </a>
+          </Link>
         </div>
       </section>
 
@@ -281,10 +286,10 @@ export default function LandingPage() {
       <footer className={styles.footer} id="footer">
         <div className={`container ${styles.footerInner}`}>
           <div className={styles.footerBrand}>
-            <a href="/" className={styles.logo}>
+            <Link href={routes.home} className={styles.logo}>
               <span className={styles.logoMark}>P</span>
               <span className={styles.logoText}>petaarti</span>
-            </a>
+            </Link>
             <p>AI-powered cafe intelligence,<br />built on Petpooja.</p>
           </div>
           <div className={styles.footerLinks}>
@@ -295,16 +300,16 @@ export default function LandingPage() {
               <a href="#how-it-works">Integration</a>
             </div>
             <div className={styles.footerCol}>
-              <h4>Company</h4>
-              <a href="/about">About</a>
-              <a href="/blog">Blog</a>
-              <a href="/careers">Careers</a>
+              <h4>Merchant</h4>
+              <Link href={routes.dashboard}>Dashboard</Link>
+              <Link href={routes.ghostcrowd}>GhostCrowd</Link>
+              <Link href={routes.register}>Create Account</Link>
             </div>
             <div className={styles.footerCol}>
-              <h4>Legal</h4>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
-              <a href="/security">Security</a>
+              <h4>Customer</h4>
+              <Link href={routes.menu()}>Demo Menu</Link>
+              <Link href={routes.table()}>Table Service</Link>
+              <Link href={routes.login}>Merchant Login</Link>
             </div>
           </div>
         </div>

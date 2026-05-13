@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { routes } from "../../../lib/routes";
 import styles from "../auth.module.css";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,7 +20,7 @@ export default function LoginPage() {
     // TODO: Connect to API
     setTimeout(() => {
       setLoading(false);
-      window.location.href = "/dashboard";
+      router.push(routes.dashboard);
     }, 1000);
   };
 
@@ -25,10 +29,10 @@ export default function LoginPage() {
       <div className={styles.authGlow} />
       <div className={styles.authCard}>
         <div className={styles.authHeader}>
-          <a href="/" className={styles.logo}>
+          <Link href={routes.home} className={styles.logo}>
             <span className={styles.logoMark}>P</span>
             <span className={styles.logoText}>petaarti</span>
-          </a>
+          </Link>
           <h1>Welcome back</h1>
           <p>Sign in to your merchant dashboard</p>
         </div>
@@ -53,7 +57,7 @@ export default function LoginPage() {
 
         <div className={styles.authFooter}>
           <span>Don&apos;t have an account?</span>
-          <a href="/register">Create one →</a>
+          <Link href={routes.register}>Create one →</Link>
         </div>
       </div>
     </div>

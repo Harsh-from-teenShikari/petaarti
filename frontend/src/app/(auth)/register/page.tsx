@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { routes } from "../../../lib/routes";
 import styles from "../auth.module.css";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [form, setForm] = useState({
     cafe_name: "", owner_name: "", email: "", phone: "", password: "",
     petpooja_api_key: "", petpooja_restaurant_id: "",
@@ -20,7 +24,7 @@ export default function RegisterPage() {
     // TODO: Connect to API
     setTimeout(() => {
       setLoading(false);
-      window.location.href = "/dashboard";
+      router.push(routes.dashboard);
     }, 1500);
   };
 
@@ -29,10 +33,10 @@ export default function RegisterPage() {
       <div className={styles.authGlow} />
       <div className={styles.authCard}>
         <div className={styles.authHeader}>
-          <a href="/" className={styles.logo}>
+          <Link href={routes.home} className={styles.logo}>
             <span className={styles.logoMark}>P</span>
             <span className={styles.logoText}>petaarti</span>
-          </a>
+          </Link>
           <h1>Get started</h1>
           <p>{step === 1 ? "Create your merchant account" : "Connect your Petpooja account"}</p>
         </div>
@@ -101,7 +105,7 @@ export default function RegisterPage() {
 
         <div className={styles.authFooter}>
           <span>Already have an account?</span>
-          <a href="/login">Sign in →</a>
+          <Link href={routes.login}>Sign in →</Link>
         </div>
       </div>
     </div>

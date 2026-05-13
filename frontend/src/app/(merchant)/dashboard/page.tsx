@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { DEMO_MERCHANT_ID, routes } from "../../../lib/routes";
 import styles from "./dashboard.module.css";
 
 const STATS = [
@@ -18,13 +20,13 @@ const ALERTS = [
 ];
 
 const MENU_NAV = [
-  { icon: "◈", label: "Dashboard", active: true },
-  { icon: "☰", label: "Menu Manager", active: false },
-  { icon: "♦", label: "Dietary Guard", active: false },
-  { icon: "✦", label: "AI Concierge", active: false },
-  { icon: "◎", label: "GhostCrowd", active: false },
-  { icon: "⚡", label: "Table Calls", active: false },
-  { icon: "⚙", label: "Settings", active: false },
+  { icon: "◈", label: "Dashboard", href: routes.dashboard, active: true },
+  { icon: "☰", label: "Menu Manager", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "♦", label: "Dietary Guard", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "✦", label: "AI Concierge", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "◎", label: "GhostCrowd", href: routes.ghostcrowd, active: false },
+  { icon: "⚡", label: "Table Calls", href: routes.table(DEMO_MERCHANT_ID), active: false },
+  { icon: "⚙", label: "Settings", href: routes.dashboard, active: false },
 ];
 
 const TABLE_REQUESTS = [
@@ -33,9 +35,15 @@ const TABLE_REQUESTS = [
   { table: 12, type: "bill", time: "5m ago", status: "acknowledged" },
 ];
 
+const QUICK_ACTIONS = [
+  { icon: "🔄", label: "Sync Menu", href: routes.menu(DEMO_MERCHANT_ID) },
+  { icon: "📊", label: "View Reports", href: routes.ghostcrowd },
+  { icon: "🔗", label: "Generate QR", href: routes.table(DEMO_MERCHANT_ID) },
+  { icon: "⚙️", label: "API Settings", href: routes.dashboard },
+];
+
 export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeNav, setActiveNav] = useState("Dashboard");
 
   return (
     <div className={styles.dashboardLayout}>
@@ -53,14 +61,14 @@ export default function DashboardPage() {
 
         <nav className={styles.sidebarNav}>
           {MENU_NAV.map(item => (
-            <button
+            <Link
               key={item.label}
-              className={`${styles.navItem} ${activeNav === item.label ? styles.navActive : ""}`}
-              onClick={() => setActiveNav(item.label)}
+              href={item.href}
+              className={`${styles.navItem} ${item.active ? styles.navActive : ""}`}
             >
               <span className={styles.navIcon}>{item.icon}</span>
               {sidebarOpen && <span>{item.label}</span>}
-            </button>
+            </Link>
           ))}
         </nav>
 
@@ -135,7 +143,7 @@ export default function DashboardPage() {
                   <div className={styles.tableActions}>
                     <span className={styles.tableTime}>{r.time}</span>
                     {r.status === "pending" ? (
-                      <button className="btn btn-sm btn-primary">Acknowledge</button>
+                      <Link href={routes.table(DEMO_MERCHANT_ID)} className="btn btn-sm btn-primary">Open</Link>
                     ) : (
                       <span className="badge badge-success">Acknowledged</span>
                     )}
@@ -150,18 +158,11 @@ export default function DashboardPage() {
         <div className={styles.quickActions}>
           <h3 className={styles.panelTitle}>Quick Actions</h3>
           <div className={styles.quickGrid}>
-            <button className={styles.quickCard}>
-              <span>🔄</span> <span>Sync Menu</span>
-            </button>
-            <button className={styles.quickCard}>
-              <span>📊</span> <span>View Reports</span>
-            </button>
-            <button className={styles.quickCard}>
-              <span>🔗</span> <span>Generate QR</span>
-            </button>
-            <button className={styles.quickCard}>
-              <span>⚙️</span> <span>API Settings</span>
-            </button>
+            {QUICK_ACTIONS.map(action => (
+              <Link key={action.label} href={action.href} className={styles.quickCard}>
+                <span>{action.icon}</span> <span>{action.label}</span>
+              </Link>
+            ))}
           </div>
         </div>
       </main>

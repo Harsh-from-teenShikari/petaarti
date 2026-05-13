@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { DEMO_MERCHANT_ID, routes } from "../../../lib/routes";
 import styles from "./ghostcrowd.module.css";
 
 const DEMO_APPS = [
@@ -40,6 +42,15 @@ const DEMO_APPS = [
 
 type App = typeof DEMO_APPS[0];
 
+const SIDEBAR_NAV = [
+  { icon: "◈", label: "Dashboard", href: routes.dashboard, active: false },
+  { icon: "☰", label: "Menu Manager", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "♦", label: "Dietary Guard", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "✦", label: "AI Concierge", href: routes.menu(DEMO_MERCHANT_ID), active: false },
+  { icon: "◎", label: "GhostCrowd", href: routes.ghostcrowd, active: true },
+  { icon: "⚡", label: "Table Calls", href: routes.table(DEMO_MERCHANT_ID), active: false },
+];
+
 function ScoreRing({ score }: { score: number }) {
   const color = score >= 60 ? "var(--success)" : score >= 40 ? "var(--warning)" : "var(--danger)";
   const circumference = 2 * Math.PI * 36;
@@ -76,17 +87,22 @@ export default function GhostCrowdPage() {
       {/* Reuse dashboard sidebar pattern */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
-          <a href="/dashboard" className={styles.logo}>
+          <Link href={routes.dashboard} className={styles.logo}>
             <span className={styles.logoMark}>P</span>
             <span className={styles.logoText}>petaarti</span>
-          </a>
+          </Link>
         </div>
         <nav className={styles.sidebarNav}>
-          {["◈ Dashboard", "☰ Menu Manager", "♦ Dietary Guard", "✦ AI Concierge"].map(item => (
-            <a key={item} href="/dashboard" className={styles.navItem}>{item}</a>
+          {SIDEBAR_NAV.map(item => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className={`${styles.navItem} ${item.active ? styles.navActive : ""}`}
+            >
+              <span className={styles.navIcon}>{item.icon}</span>
+              <span>{item.label}</span>
+            </Link>
           ))}
-          <a href="/ghostcrowd" className={`${styles.navItem} ${styles.navActive}`}>◎ GhostCrowd</a>
-          <a href="/dashboard" className={styles.navItem}>⚡ Table Calls</a>
         </nav>
       </aside>
 

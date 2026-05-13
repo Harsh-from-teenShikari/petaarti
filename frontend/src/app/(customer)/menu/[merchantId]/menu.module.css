@@ -19,6 +19,16 @@
 .headerLeft { display: flex; align-items: center; gap: 10px; }
 .headerRight { display: flex; align-items: center; gap: 8px; }
 .cafeName { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; }
+.serviceBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0 14px;
+  background: var(--gold-glow); color: var(--gold-primary);
+  border: 1px solid rgba(201,168,76,0.2); border-radius: var(--radius-md);
+  font-size: 0.75rem; font-weight: 700; text-decoration: none;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  transition: all var(--transition-fast);
+}
+.serviceBtn:hover { color: var(--gold-light); border-color: rgba(201,168,76,0.35); }
 .tableTag {
   padding: 3px 10px; font-size: 0.6875rem; font-weight: 700;
   background: var(--gold-glow); color: var(--gold-primary);
@@ -180,6 +190,15 @@
 }
 .kotPreview strong { color: var(--danger); }
 .kotPreview span { color: var(--danger); font-family: monospace; font-size: 0.6875rem; }
+
+.orderSuccess {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-top: 12px; padding: 12px;
+  background: var(--success-bg); border: 1px solid rgba(46,204,113,0.2);
+  border-radius: var(--radius-sm); font-size: 0.8125rem;
+}
+.orderSuccess strong { color: var(--success); }
+.orderSuccess span { color: var(--text-secondary); }
 
 .profileSection { padding: 8px 0; }
 

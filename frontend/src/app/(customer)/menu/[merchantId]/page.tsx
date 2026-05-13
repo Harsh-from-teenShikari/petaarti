@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import styles from "./menu.module.css";
 import { api } from "../../../../lib/api";
+import { DEMO_MERCHANT_ID, routes } from "../../../../lib/routes";
 
 // Demo menu data (will be replaced by API calls)
 const DEMO_MENU = [
@@ -33,6 +36,8 @@ function isSafe(item: DemoItem, allergies: string[]): { safe: boolean; reasons: 
 }
 
 export default function MenuPage() {
+  const params = useParams<{ merchantId: string }>();
+  const merchantId = params.merchantId || DEMO_MERCHANT_ID;
   const [activeCategory, setActiveCategory] = useState("All");
   const [guardianOn, setGuardianOn] = useState(true);
   const [cart, setCart] = useState<CartEntry[]>([]);
@@ -45,6 +50,7 @@ export default function MenuPage() {
   const [myAllergies, setMyAllergies] = useState<string[]>(["dairy", "gluten"]);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiRecommendation, setAiRecommendation] = useState<{reasoning: string, items: DemoItem[]} | null>(null);
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   const categories = ["All", ...Array.from(new Set(DEMO_MENU.map(i => i.category)))];
 
@@ -54,6 +60,7 @@ export default function MenuPage() {
   });
 
   const addToCart = (item: DemoItem) => {
+    setOrderPlaced(false);
     setCart(prev => {
       const existing = prev.find(c => c.item.id === item.id);
       if (existing) return prev.map(c => c.item.id === item.id ? { ...c, qty: c.qty + 1 } : c);
@@ -62,6 +69,7 @@ export default function MenuPage() {
   };
 
   const removeFromCart = (id: string) => {
+    setOrderPlaced(false);
     setCart(prev => prev.map(c => c.item.id === id ? { ...c, qty: c.qty - 1 } : c).filter(c => c.qty > 0));
   };
 
@@ -100,6 +108,9 @@ export default function MenuPage() {
           <span className={styles.tableTag}>Table 5</span>
         </div>
         <div className={styles.headerRight}>
+          <Link href={routes.table(merchantId)} className={styles.serviceBtn} id="table-service-link">
+            Service
+          </Link>
           <button className={styles.profileBtn} onClick={() => setShowProfile(!showProfile)} id="profile-toggle">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
           </button>
@@ -146,7 +157,7 @@ export default function MenuPage() {
           
           {aiRecommendation && (
             <div className={styles.aiResult} style={{ marginTop: 16, padding: 16, background: "var(--bg-tertiary)", borderRadius: 8, border: "1px solid var(--gold-primary)" }}>
-              <p style={{ color: "var(--gold-primary)", fontSize: "0.875rem", marginBottom: 12 }}><i>"{aiRecommendation.reasoning}"</i></p>
+              <p style={{ color: "var(--gold-primary)", fontSize: "0.875rem", marginBottom: 12 }}><i>&quot;{aiRecommendation.reasoning}&quot;</i></p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {aiRecommendation.items.map(item => (
                   <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-secondary)", padding: 8, borderRadius: 6 }}>
@@ -255,7 +266,16 @@ export default function MenuPage() {
                   <span>*** ALLERGY ALERT: NO {myAllergies.map(a => a.toUpperCase()).join(", ")} ***</span>
                 </div>
               )}
-              <button className="btn btn-primary" style={{width:"100%",marginTop:16}} id="place-order-btn">Place Order</button>
+              <button className="btn btn-primary" style={{width:"100%",marginTop:16}} id="place-order-btn" onClick={() => setOrderPlaced(true)}>Place Order</button>
+              {orderPlaced && (
+                <div className={styles.orderSuccess}>
+                  <strong>Order sent to the kitchen.</strong>
+                  <span>Need water, waiter support, or the bill?</span>
+                  <Link href={routes.table(merchantId)} className="btn btn-secondary btn-sm">
+                    Open Table Service
+                  </Link>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import styles from "./table.module.css";
+import { DEMO_MERCHANT_ID, routes } from "../../../../lib/routes";
 
 const ACTIONS = [
   { type: "waiter", icon: "🙋", label: "Call Waiter", desc: "A staff member will come to your table" },
@@ -10,6 +13,8 @@ const ACTIONS = [
 ];
 
 export default function TablePage() {
+  const params = useParams<{ merchantId: string }>();
+  const merchantId = params.merchantId || DEMO_MERCHANT_ID;
   const [sent, setSent] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
   const [showCustom, setShowCustom] = useState(false);
@@ -22,7 +27,7 @@ export default function TablePage() {
   return (
     <div className={styles.tablePage}>
       <header className={styles.header}>
-        <span className={styles.cafeName}>☕ Demo Cafe</span>
+        <Link href={routes.menu(merchantId)} className={styles.cafeName}>☕ Demo Cafe</Link>
         <span className={styles.tableTag}>Table 5</span>
       </header>
 
@@ -61,7 +66,7 @@ export default function TablePage() {
       </div>
 
       <div className={styles.menuLink}>
-        <a href="/menu/demo" className="btn btn-secondary" style={{width:"100%"}}>← Back to Menu</a>
+        <Link href={routes.menu(merchantId)} className="btn btn-secondary" style={{width:"100%"}}>← Back to Menu</Link>
       </div>
     </div>
   );
