@@ -5,7 +5,7 @@ Natural language food recommendations
 from fastapi import APIRouter, HTTPException
 from app.models.menu import ConciergeQuery
 from app.services.ai_concierge import get_recommendations
-from app.services.database import get_menu_items
+from app.services.database import get_menu_items, get_customer_by_id
 
 router = APIRouter()
 
@@ -30,21 +30,26 @@ async def query_concierge(payload: ConciergeQuery):
     Returns exactly 2 dish recommendations from the live, in-stock menu.
     """
     try:
-        # 1. Fetch menu for merchant (if Supabase is configured)
-        menu = []
-        try:
-            menu = await get_menu_items(payload.merchant_id, active_only=True)
-        except Exception:
-            pass # DB not setup, use demo
-        
+        # 1. Fetch menu for merchant
+        menu = await get_menu_items(payload.merchant_id, active_only=True)
         if not menu:
             menu = DEMO_MENU
 
-        # 2. Get recommendations from Gemini (or fallback)
+        # 2. Fetch dietary constraints if customer is authenticated
+        customer_dietary = None
+        if payload.customer_id:
+            customer = await get_customer_by_id(payload.customer_id)
+            if customer:
+                customer_dietary = {
+                    "allergies": customer.get("allergies", []),
+                    "preferences": customer.get("preferences", [])
+                }
+
+        # 3. Get recommendations from Gemini (or fallback)
         result = await get_recommendations(
             query=payload.query,
             menu_items=menu,
-            customer_dietary=None # Can pass dietary dict here
+            customer_dietary=customer_dietary
         )
         
         return {

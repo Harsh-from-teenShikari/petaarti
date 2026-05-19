@@ -104,6 +104,12 @@ async def get_influencer_apps(merchant_id: str, status_filter: str = None) -> li
     return result.data or []
 
 
+async def get_influencer_app_by_id(app_id: str) -> Optional[dict]:
+    db = get_db()
+    result = db.table("influencer_applications").select("*").eq("id", app_id).maybe_single().execute()
+    return result.data
+
+
 async def update_influencer_app(app_id: str, data: dict) -> dict:
     db = get_db()
     result = db.table("influencer_applications").update(data).eq("id", app_id).execute()

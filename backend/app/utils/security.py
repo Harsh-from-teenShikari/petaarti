@@ -43,3 +43,30 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
         return payload
     except JWTError:
         return None
+
+from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/merchant/login")
+
+def get_current_merchant(token: str = Depends(oauth2_scheme)) -> str:
+    """Decode JWT and return merchant_id if valid."""
+    payload = decode_access_token(token)
+    if not payload or payload.get("type") != "merchant":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials or insufficient permissions",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload.get("sub")
+
+def get_current_customer(token: str = Depends(oauth2_scheme)) -> str:
+    """Decode JWT and return customer_id if valid."""
+    payload = decode_access_token(token)
+    if not payload or payload.get("type") != "customer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials or insufficient permissions",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload.get("sub")
