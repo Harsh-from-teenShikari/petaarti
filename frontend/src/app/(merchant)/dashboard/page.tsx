@@ -1,8 +1,8 @@
 "use client";
-
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DEMO_MERCHANT_ID, routes } from "../../../lib/routes";
+import { api, TableRequest } from "../../../lib/api";
 import styles from "./dashboard.module.css";
 
 const STATS = [
@@ -29,12 +29,6 @@ const MENU_NAV = [
   { icon: "⚙", label: "Settings", href: routes.dashboard, active: false },
 ];
 
-const TABLE_REQUESTS = [
-  { table: 3, type: "water", time: "1m ago", status: "pending" },
-  { table: 7, type: "waiter", time: "3m ago", status: "pending" },
-  { table: 12, type: "bill", time: "5m ago", status: "acknowledged" },
-];
-
 const QUICK_ACTIONS = [
   { icon: "🔄", label: "Sync Menu", href: routes.menu(DEMO_MERCHANT_ID) },
   { icon: "📊", label: "View Reports", href: routes.ghostcrowd },
@@ -44,10 +38,27 @@ const QUICK_ACTIONS = [
 
 export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [tableRequests, setTableRequests] = useState<TableRequest[]>([]);
+
+  useEffect(() => {
+    async function loadRequests() {
+      try {
+        const token = await api.auth.getDemoToken();
+        const merchantId = api.auth.getMerchantIdFromToken(token) || DEMO_MERCHANT_ID;
+        const data = await api.table.getActive(merchantId, token);
+        setTableRequests(data);
+      } catch (err) {
+        console.error("Failed to fetch table requests", err);
+      }
+    }
+
+    loadRequests();
+    const interval = setInterval(loadRequests, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className={styles.dashboardLayout}>
-      {/* Sidebar */}
       <aside className={`${styles.sidebar} ${sidebarOpen ? "" : styles.sidebarCollapsed}`}>
         <div className={styles.sidebarHeader}>
           <div className={styles.logo}>
@@ -84,7 +95,6 @@ export default function DashboardPage() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className={styles.mainContent}>
         <header className={styles.topBar}>
           <div>
@@ -98,7 +108,6 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        {/* Stats Grid */}
         <div className={styles.statsGrid}>
           {STATS.map((s, i) => (
             <div key={i} className={styles.statCard}>
@@ -112,7 +121,6 @@ export default function DashboardPage() {
         </div>
 
         <div className={styles.gridRow}>
-          {/* Activity Feed */}
           <div className={styles.panel}>
             <h3 className={styles.panelTitle}>Activity Feed</h3>
             <div className={styles.alertList}>
@@ -128,20 +136,23 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Active Table Requests */}
           <div className={styles.panel}>
             <h3 className={styles.panelTitle}>Table Requests</h3>
             <div className={styles.tableList}>
-              {TABLE_REQUESTS.map((r, i) => (
-                <div key={i} className={styles.tableRow}>
+              {tableRequests.length === 0 ? (
+                <div style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>No active table requests right now.</div>
+              ) : tableRequests.map((r) => (
+                <div key={r.id} className={styles.tableRow}>
                   <div className={styles.tableInfo}>
-                    <span className={styles.tableNum}>Table {r.table}</span>
+                    <span className={styles.tableNum}>Table {r.table_number}</span>
                     <span className={styles.tableType}>
-                      {r.type === "water" ? "💧" : r.type === "waiter" ? "🙋" : "💳"} {r.type}
+                      {r.request_type === "water" ? "💧" : r.request_type === "waiter" ? "🙋" : "💳"} {r.request_type}
                     </span>
                   </div>
                   <div className={styles.tableActions}>
-                    <span className={styles.tableTime}>{r.time}</span>
+                    <span className={styles.tableTime}>
+                      {new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
                     {r.status === "pending" ? (
                       <Link href={routes.table(DEMO_MERCHANT_ID)} className="btn btn-sm btn-primary">Open</Link>
                     ) : (
@@ -154,7 +165,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Quick Actions */}
         <div className={styles.quickActions}>
           <h3 className={styles.panelTitle}>Quick Actions</h3>
           <div className={styles.quickGrid}>

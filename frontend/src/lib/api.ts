@@ -39,6 +39,49 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 // ─── Auth ───
 export const api = {
   auth: {
+    getDemoToken: async () => {
+      if (typeof window !== "undefined") {
+        const stored = localStorage.getItem("demo_token");
+        if (stored) return stored;
+      }
+      try {
+        const res = await request<{ access_token: string }>("/auth/merchant/login", {
+          method: "POST",
+          body: { email: "demo@petaarti.com", password: "demo-password" },
+        });
+        if (typeof window !== "undefined") localStorage.setItem("demo_token", res.access_token);
+        return res.access_token;
+      } catch {
+        await request("/auth/merchant/register", {
+          method: "POST",
+          body: {
+            cafe_name: "Demo Cafe",
+            owner_name: "Demo Merchant",
+            email: "demo@petaarti.com",
+            phone: "9999999999",
+            password: "demo-password",
+            petpooja_api_key: "demo-key",
+            petpooja_restaurant_id: "demo-rest",
+          }
+        });
+        const res = await request<{ access_token: string }>("/auth/merchant/login", {
+          method: "POST",
+          body: { email: "demo@petaarti.com", password: "demo-password" },
+        });
+        if (typeof window !== "undefined") localStorage.setItem("demo_token", res.access_token);
+        return res.access_token;
+      }
+    },
+
+    getMerchantIdFromToken: (token: string): string | null => {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload.sub || null;
+      } catch {
+        return null;
+      }
+    },
+
     registerMerchant: (data: {
       cafe_name: string;
       owner_name: string;

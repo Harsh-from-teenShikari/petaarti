@@ -1,46 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DEMO_MERCHANT_ID, routes } from "../../../lib/routes";
+import { api, InfluencerApp } from "../../../lib/api";
 import styles from "./ghostcrowd.module.css";
-
-const DEMO_APPS = [
-  {
-    id: "1", name: "Priya Sharma", instagram: "@priya_eats", email: "priya@gmail.com",
-    followers: 45200, engagement_rate: 3.2, ghost_score: 72, fake_pct: 28,
-    audience_geo: { Mumbai: 42, Delhi: 18, Bangalore: 12 },
-    status: "pending",
-    patterns: [],
-    created_at: "2026-05-10",
-  },
-  {
-    id: "2", name: "FoodieVibes", instagram: "@foodie_vibes", email: "foodie@mail.com",
-    followers: 128000, engagement_rate: 0.4, ghost_score: 22, fake_pct: 78,
-    audience_geo: { Jakarta: 35, Unknown: 40, Mumbai: 5 },
-    status: "pending",
-    patterns: ["Very low engagement for follower count", "Extremely low comment-to-like ratio", "Suspiciously round follower count"],
-    created_at: "2026-05-09",
-  },
-  {
-    id: "3", name: "Cafe Hopper Raj", instagram: "@rajcafehops", email: "raj@food.blog",
-    followers: 8900, engagement_rate: 5.1, ghost_score: 85, fake_pct: 15,
-    audience_geo: { Pune: 55, Mumbai: 25, Nashik: 10 },
-    status: "approved",
-    patterns: [],
-    created_at: "2026-05-08",
-  },
-  {
-    id: "4", name: "MunchQueen", instagram: "@munchqueen", email: "mq@insta.com",
-    followers: 320000, engagement_rate: 12.5, ghost_score: 18, fake_pct: 82,
-    audience_geo: { Unknown: 60, "United States": 20, Mumbai: 2 },
-    status: "rejected",
-    patterns: ["Abnormally high engagement rate", "Suspiciously round follower count"],
-    created_at: "2026-05-07",
-  },
-];
-
-type App = typeof DEMO_APPS[0];
 
 const SIDEBAR_NAV = [
   { icon: "◈", label: "Dashboard", href: routes.dashboard, active: false },
@@ -52,7 +16,8 @@ const SIDEBAR_NAV = [
 ];
 
 function ScoreRing({ score }: { score: number }) {
-  const color = score >= 60 ? "var(--success)" : score >= 40 ? "var(--warning)" : "var(--danger)";
+  // Lower ghost score is better (good = low, bad = high)
+  const color = score <= 40 ? "var(--success)" : score <= 60 ? "var(--warning)" : "var(--danger)";
   const circumference = 2 * Math.PI * 36;
   const offset = circumference - (score / 100) * circumference;
 
@@ -71,20 +36,56 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 export default function GhostCrowdPage() {
-  const [apps, setApps] = useState(DEMO_APPS);
-  const [selected, setSelected] = useState<App | null>(null);
+  const [apps, setApps] = useState<InfluencerApp[]>([]);
+  const [selected, setSelected] = useState<InfluencerApp | null>(null);
   const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const token = await api.auth.getDemoToken();
+        const merchantId = api.auth.getMerchantIdFromToken(token) || DEMO_MERCHANT_ID;
+        const data = await api.ghostcrowd.getApplications(merchantId, token);
+        // Sort descending by created_at so newest are top
+        setApps(data.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
+      } catch (err) {
+        console.error("Failed to load ghostcrowd apps", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   const filtered = apps.filter(a => filter === "all" || a.status === filter);
 
-  const handleDecision = (id: string, status: string) => {
-    setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a));
-    setSelected(null);
+  const handleDecision = async (id: string, status: string) => {
+    try {
+      const token = await api.auth.getDemoToken();
+      await api.ghostcrowd.decide(id, status, token);
+      setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a));
+      setSelected(null);
+    } catch (err) {
+      console.error("Failed decision", err);
+      alert("Failed to update status");
+    }
+  };
+
+  const getMetrics = (app: InfluencerApp) => {
+    const report = app.audit_report as any || {};
+    return {
+      followers: report.follower_count || 0,
+      engagement: (report.engagement_rate || 0) * 100,
+      ghost: report.ghost_score || 0,
+      fake: (report.fake_follower_pct || 0) * 100,
+      patterns: report.suspicious_patterns || [],
+      geo: report.audience_geo || {}
+    };
   };
 
   return (
     <div className={styles.gcPage}>
-      {/* Reuse dashboard sidebar pattern */}
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
           <Link href={routes.dashboard} className={styles.logo}>
@@ -114,7 +115,6 @@ export default function GhostCrowdPage() {
           </div>
         </header>
 
-        {/* Filter Tabs */}
         <div className={styles.filterTabs}>
           {[
             { key: "all", label: "All", count: apps.length },
@@ -123,118 +123,125 @@ export default function GhostCrowdPage() {
             { key: "rejected", label: "Rejected", count: apps.filter(a => a.status === "rejected").length },
           ].map(f => (
             <button key={f.key} className={`${styles.filterTab} ${filter === f.key ? styles.filterActive : ""}`} onClick={() => setFilter(f.key)}>
-              {f.label} <span className={styles.filterCount}>{f.count}</span>
+              {f.label} <span className={styles.filterCount}>{loading ? "-" : f.count}</span>
             </button>
           ))}
         </div>
 
-        {/* Applications List */}
         <div className={styles.appList}>
-          {filtered.map(app => (
-            <div key={app.id} className={styles.appCard} onClick={() => setSelected(app)}>
-              <div className={styles.appInfo}>
-                <div className={styles.appAvatar}>{app.name[0]}</div>
-                <div>
-                  <span className={styles.appName}>{app.name}</span>
-                  <span className={styles.appHandle}>{app.instagram}</span>
+          {loading ? (
+            <div style={{ padding: "2rem", color: "var(--text-muted)" }}>Loading applications from Supabase...</div>
+          ) : filtered.length === 0 ? (
+             <div style={{ padding: "2rem", color: "var(--text-muted)" }}>No applications found. You can submit one via the REST API or consumer app!</div>
+          ) : filtered.map(app => {
+            const metrics = getMetrics(app);
+            return (
+              <div key={app.id} className={styles.appCard} onClick={() => setSelected(app)}>
+                <div className={styles.appInfo}>
+                  <div className={styles.appAvatar}>{app.name[0]}</div>
+                  <div>
+                    <span className={styles.appName}>{app.name}</span>
+                    <span className={styles.appHandle}>{app.instagram_handle}</span>
+                  </div>
                 </div>
+                <div className={styles.appMetrics}>
+                  <div className={styles.metric}>
+                    <span className={styles.metricVal}>{(metrics.followers / 1000).toFixed(1)}K</span>
+                    <span className={styles.metricLabel}>Followers</span>
+                  </div>
+                  <div className={styles.metric}>
+                    <span className={styles.metricVal}>{metrics.engagement.toFixed(1)}%</span>
+                    <span className={styles.metricLabel}>Engagement</span>
+                  </div>
+                  <div className={styles.metric}>
+                    <span className={`${styles.metricVal} ${metrics.ghost <= 40 ? styles.scoreGood : metrics.ghost <= 60 ? styles.scoreWarn : styles.scoreBad}`}>
+                      {metrics.ghost}
+                    </span>
+                    <span className={styles.metricLabel}>Ghost Score</span>
+                  </div>
+                </div>
+                <span className={`badge ${app.status === "approved" ? "badge-success" : app.status === "rejected" ? "badge-danger" : "badge-warning"}`}>
+                  {app.status}
+                </span>
               </div>
-              <div className={styles.appMetrics}>
-                <div className={styles.metric}>
-                  <span className={styles.metricVal}>{(app.followers / 1000).toFixed(1)}K</span>
-                  <span className={styles.metricLabel}>Followers</span>
-                </div>
-                <div className={styles.metric}>
-                  <span className={styles.metricVal}>{app.engagement_rate}%</span>
-                  <span className={styles.metricLabel}>Engagement</span>
-                </div>
-                <div className={styles.metric}>
-                  <span className={`${styles.metricVal} ${app.ghost_score >= 60 ? styles.scoreGood : app.ghost_score >= 40 ? styles.scoreWarn : styles.scoreBad}`}>
-                    {app.ghost_score}
-                  </span>
-                  <span className={styles.metricLabel}>Ghost Score</span>
-                </div>
-              </div>
-              <span className={`badge ${app.status === "approved" ? "badge-success" : app.status === "rejected" ? "badge-danger" : "badge-warning"}`}>
-                {app.status}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Detail Panel */}
-        {selected && (
-          <div className={styles.detailOverlay} onClick={() => setSelected(null)}>
-            <div className={styles.detailPanel} onClick={e => e.stopPropagation()}>
-              <div className={styles.detailHeader}>
-                <div>
-                  <h2>{selected.name}</h2>
-                  <span className={styles.appHandle}>{selected.instagram}</span>
+        {selected && (() => {
+          const metrics = getMetrics(selected);
+          return (
+            <div className={styles.detailOverlay} onClick={() => setSelected(null)}>
+              <div className={styles.detailPanel} onClick={e => e.stopPropagation()}>
+                <div className={styles.detailHeader}>
+                  <div>
+                    <h2>{selected.name}</h2>
+                    <span className={styles.appHandle}>{selected.instagram_handle}</span>
+                  </div>
+                  <button className={styles.closeBtn} onClick={() => setSelected(null)}>✕</button>
                 </div>
-                <button className={styles.closeBtn} onClick={() => setSelected(null)}>✕</button>
-              </div>
 
-              <div className={styles.detailScore}>
-                <ScoreRing score={selected.ghost_score} />
-                <div>
-                  <span className={styles.detailLabel}>Ghost Score</span>
-                  <span className={`${styles.recommendation} ${selected.ghost_score >= 60 ? styles.recApprove : styles.recReject}`}>
-                    {selected.ghost_score >= 60 ? "✓ Recommend Approve" : "✗ Recommend Reject"}
-                  </span>
+                <div className={styles.detailScore}>
+                  <ScoreRing score={metrics.ghost} />
+                  <div>
+                    <span className={styles.detailLabel}>Ghost Score</span>
+                    <span className={`${styles.recommendation} ${metrics.ghost <= 40 ? styles.recApprove : styles.recReject}`}>
+                      {metrics.ghost <= 40 ? "✓ Recommend Approve" : "✗ Recommend Reject"}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <div className={styles.detailGrid}>
-                <div className={styles.detailStat}>
-                  <span className={styles.detailStatVal}>{(selected.followers / 1000).toFixed(1)}K</span>
-                  <span>Followers</span>
+                <div className={styles.detailGrid}>
+                  <div className={styles.detailStat}>
+                    <span className={styles.detailStatVal}>{(metrics.followers / 1000).toFixed(1)}K</span>
+                    <span>Followers</span>
+                  </div>
+                  <div className={styles.detailStat}>
+                    <span className={styles.detailStatVal}>{metrics.engagement.toFixed(1)}%</span>
+                    <span>Engagement</span>
+                  </div>
+                  <div className={styles.detailStat}>
+                    <span className={styles.detailStatVal} style={{ color: "var(--danger)" }}>{metrics.fake.toFixed(1)}%</span>
+                    <span>Fake Followers</span>
+                  </div>
                 </div>
-                <div className={styles.detailStat}>
-                  <span className={styles.detailStatVal}>{selected.engagement_rate}%</span>
-                  <span>Engagement</span>
-                </div>
-                <div className={styles.detailStat}>
-                  <span className={styles.detailStatVal} style={{ color: "var(--danger)" }}>{selected.fake_pct}%</span>
-                  <span>Fake Followers</span>
-                </div>
-              </div>
 
-              {/* Audience Geo */}
-              <div className={styles.detailSection}>
-                <h4>Audience Geography</h4>
-                <div className={styles.geoList}>
-                  {Object.entries(selected.audience_geo).map(([city, pct]) => (
-                    <div key={city} className={styles.geoRow}>
-                      <span>{city}</span>
-                      <div className={styles.geoBar}>
-                        <div className={styles.geoFill} style={{ width: `${pct}%` }} />
-                      </div>
-                      <span>{pct}%</span>
+                {Object.keys(metrics.geo).length > 0 && (
+                  <div className={styles.detailSection}>
+                    <h4>Audience Geography</h4>
+                    <div className={styles.geoList}>
+                      {Object.entries(metrics.geo).map(([city, pct]) => (
+                        <div key={city} className={styles.geoRow}>
+                          <span>{city}</span>
+                          <div className={styles.geoBar}>
+                            <div className={styles.geoFill} style={{ width: `${(pct as number) * 100}%` }} />
+                          </div>
+                          <span>{((pct as number) * 100).toFixed(0)}%</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
+
+                {metrics.patterns.length > 0 && (
+                  <div className={styles.detailSection}>
+                    <h4>⚠️ Suspicious Patterns</h4>
+                    <ul className={styles.patternList}>
+                      {metrics.patterns.map((p: string, i: number) => <li key={i}>{p}</li>)}
+                    </ul>
+                  </div>
+                )}
+
+                {selected.status === "pending" && (
+                  <div className={styles.detailActions}>
+                    <button className="btn btn-primary" onClick={() => handleDecision(selected.id, "approved")}>✓ Approve</button>
+                    <button className="btn btn-danger" onClick={() => handleDecision(selected.id, "rejected")}>✗ Reject</button>
+                  </div>
+                )}
               </div>
-
-              {/* Suspicious Patterns */}
-              {selected.patterns.length > 0 && (
-                <div className={styles.detailSection}>
-                  <h4>⚠️ Suspicious Patterns</h4>
-                  <ul className={styles.patternList}>
-                    {selected.patterns.map((p, i) => <li key={i}>{p}</li>)}
-                  </ul>
-                </div>
-              )}
-
-              {/* Actions */}
-              {selected.status === "pending" && (
-                <div className={styles.detailActions}>
-                  <button className="btn btn-primary" onClick={() => handleDecision(selected.id, "approved")}>✓ Approve</button>
-                  <button className="btn btn-danger" onClick={() => handleDecision(selected.id, "rejected")}>✗ Reject</button>
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
       </main>
     </div>
   );
